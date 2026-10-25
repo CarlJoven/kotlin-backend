@@ -3,9 +3,9 @@ plugins {
 	kotlin("plugin.spring") version "2.3.21"
 	id("org.springframework.boot") version "4.1.2"
 	id("io.spring.dependency-management") version "1.1.7"
-	id("com.google.protobuf") version "0.9.6"
+	// id("com.google.protobuf") version "0.9.6"
 	id("org.asciidoctor.jvm.convert") version "4.0.5"
-	kotlin("plugin.jpa") version "2.3.21"
+	// kotlin("plugin.jpa") version "2.3.21"
 }
 
 group = "com.main"
@@ -27,26 +27,31 @@ extra["springCloudVersion"] = "2025.1.4"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
-	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-	implementation("org.springframework.boot:spring-boot-starter-graphql")
-	implementation("org.springframework.boot:spring-boot-starter-grpc-server")
-	implementation("org.springframework.boot:spring-boot-starter-security")
-	implementation("org.springframework.boot:spring-boot-starter-webmvc")
-	implementation("org.springframework.boot:spring-boot-starter-websocket")
-	implementation("com.google.cloud:spring-cloud-gcp-starter-storage")
+	// implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	// implementation("org.springframework.boot:spring-boot-starter-graphql")
+	// implementation("org.springframework.boot:spring-boot-starter-grpc-server")
+	// implementation("org.springframework.boot:spring-boot-starter-security")
+	implementation("org.springframework.boot:spring-boot-starter-webflux")
+	// implementation("org.springframework.boot:spring-boot-starter-websocket")
+	// implementation("com.google.cloud:spring-cloud-gcp-starter-pubsub")
+	// implementation("com.google.cloud:spring-cloud-gcp-starter-storage")
+	implementation("io.projectreactor.kotlin:reactor-kotlin-extensions")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
+	implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
 	implementation("tools.jackson.module:jackson-module-kotlin")
+	implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
+	runtimeOnly("org.postgresql:r2dbc-postgresql")
 	developmentOnly("org.springframework.boot:spring-boot-devtools")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
-	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
-	testImplementation("org.springframework.boot:spring-boot-starter-graphql-test")
-	testImplementation("org.springframework.boot:spring-boot-starter-grpc-server-test")
+	// testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
+	// testImplementation("org.springframework.boot:spring-boot-starter-graphql-test")
+	// testImplementation("org.springframework.boot:spring-boot-starter-grpc-server-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-restdocs")
-	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
-	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
-	testImplementation("org.springframework.boot:spring-boot-starter-websocket-test")
+	// testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+	// testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+	// testImplementation("org.springframework.boot:spring-boot-starter-websocket-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
-	testImplementation("org.springframework.restdocs:spring-restdocs-mockmvc")
+	// testImplementation("org.springframework.restdocs:spring-restdocs-mockmvc")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -63,11 +68,11 @@ kotlin {
 	}
 }
 
-allOpen {
-	annotation("jakarta.persistence.Entity")
-	annotation("jakarta.persistence.MappedSuperclass")
-	annotation("jakarta.persistence.Embeddable")
-}
+// allOpen {
+// 	annotation("jakarta.persistence.Entity")
+// 	annotation("jakarta.persistence.MappedSuperclass")
+// 	annotation("jakarta.persistence.Embeddable")
+// }
 
 tasks.withType<Test> {
 	useJUnitPlatform()

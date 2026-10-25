@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Stack
+
+Spring Boot 4.1 + Kotlin 2.3 on Java 25 (Gradle toolchain), Gradle 9 wrapper with Kotlin DSL. Single module, base package `com.main.mybackend`.
+
+The app is **reactive**: `spring-boot-starter-webflux` (not WebMVC) with R2DBC + PostgreSQL (`r2dbc-postgresql`). Coroutines (`kotlinx-coroutines-reactor`) and `reactor-kotlin-extensions` are on the classpath, so prefer `suspend` functions / `Flow` in controllers and repositories over raw `Mono`/`Flux` where it reads cleaner. Jackson is 3.x (`tools.jackson.*` package, not `com.fasterxml.jackson.*`).
+
+Several Initializr starters are intentionally commented out in [build.gradle.kts](build.gradle.kts) (GraphQL, gRPC server, Security, WebSocket, GCP Pub/Sub and Storage). Uncomment rather than re-adding them; their BOMs (Spring Cloud, Spring Cloud GCP) are already imported.
+
+## Commands
+
+```sh
+./gradlew bootRun                      # run the app (port 8080)
+./gradlew build                        # compile + test + jar
+./gradlew test                         # all tests
+./gradlew test --tests "com.main.mybackend.MybackendApplicationTests"   # single class
+./gradlew test --tests "*Tests.contextLoads"                           # single method
+./gradlew asciidoctor                  # Spring REST Docs (runs tests first; snippets in build/generated-snippets)
+```
+
+On Windows PowerShell use `.\gradlew.bat`.
+
+## Configuration
+
+[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` from the environment and connects to `localhost:5432`. There is no `.env` file; the variables are passed inline with the Gradle command:
+
+```powershell
+# Windows PowerShell
+$env:POSTGRES_USERNAME="..."; $env:POSTGRES_PASSWORD="..."; $env:POSTGRES_DB="..."; .\gradlew bootRun
+```
+
+```sh
+# macOS / Linux
+POSTGRES_USERNAME=... POSTGRES_PASSWORD=... POSTGRES_DB=... ./gradlew bootRun
+```
+
+The same applies to `test`/`build`: without the variables, the `@SpringBootTest` context fails with a `PlaceholderResolutionException`. Dummy values are enough for `contextLoads`, since R2DBC connects lazily.
+
+## Commented-out leftovers
+
+Besides the optional starters, these Initializr leftovers are commented out (not deleted) in [build.gradle.kts](build.gradle.kts):
+
+- JPA: `spring-boot-starter-data-jpa`, `kotlin("plugin.jpa")` and the `allOpen` block. Use Spring Data R2DBC (`@Table`, `CoroutineCrudRepository`) for persistence.
+- The `com.google.protobuf` plugin (re-enable together with the gRPC starter).
+- Test starters for the disabled features (`data-jpa-test`, `graphql-test`, `grpc-server-test`, `security-test`, `websocket-test`) and the MVC-specific `webmvc-test` / `spring-restdocs-mockmvc`. For WebFlux endpoints use `WebTestClient` (and `spring-restdocs-webtestclient` for REST Docs).
+
+When enabling a feature, uncomment its starter together with its matching test starter.
+
+## Code conventions
+
+- Compiler flags: `-Xjsr305=strict` (Spring nullability annotations are enforced in Kotlin types) and `-Xannotation-default-target=param-property`.
+- Indentation is currently mixed (tabs from Initializr, 4 spaces in newer code); match the surrounding code.
+- Commit messages follow Conventional Commits (`chore(init): ...`).
