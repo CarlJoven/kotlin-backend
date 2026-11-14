@@ -25,7 +25,7 @@ On Windows PowerShell use `.\gradlew.bat`.
 
 ## Configuration
 
-[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` from the environment and connects to `localhost:5432`. There is no `.env` file; the variables are passed inline with the Gradle command:
+[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` and connects to `localhost:5432`. It imports an optional `.env` file from the working directory (`spring.config.import: optional:file:.env[.properties]`), so the usual setup is to copy [.env.example](.env.example) to `.env` (git-ignored) and fill in real values. Real environment variables override `.env`, so they can still be passed inline:
 
 ```powershell
 # Windows PowerShell
@@ -37,7 +37,7 @@ $env:POSTGRES_USERNAME="..."; $env:POSTGRES_PASSWORD="..."; $env:POSTGRES_DB="..
 POSTGRES_USERNAME=... POSTGRES_PASSWORD=... POSTGRES_DB=... ./gradlew bootRun
 ```
 
-The same applies to `test`/`build`: without the variables, the `@SpringBootTest` context fails with a `PlaceholderResolutionException`. Dummy values are enough for `contextLoads`, since R2DBC connects lazily.
+The same applies to `test`/`build`: without the variables, the `@SpringBootTest` context fails with a `PlaceholderResolutionException`. Because `schema.sql` runs on startup (`DatabaseConfiguration` initializer), `contextLoads` needs a reachable Postgres with valid credentials; dummy values are no longer enough.
 
 ## Commented-out leftovers
 

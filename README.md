@@ -25,9 +25,17 @@ The database connection is configured through environment variables:
 | `POSTGRES_USERNAME` | Database user     |
 | `POSTGRES_PASSWORD` | Database password |
 
+The easiest way to set them is a `.env` file in the project root, which the app loads on startup. Copy the template and fill in your values:
+
+```sh
+cp .env.example .env
+```
+
+`.env` is git-ignored, so your credentials stay local. Environment variables, if set, take precedence over `.env`.
+
 ## Running
 
-Pass the variables inline with the Gradle command.
+With `.env` in place, just run `./gradlew bootRun` (`.\gradlew bootRun` on Windows). Alternatively, pass the variables inline with the Gradle command.
 
 **Windows (PowerShell):**
 

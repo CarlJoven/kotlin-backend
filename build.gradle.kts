@@ -25,7 +25,15 @@ extra["snippetsDir"] = file("build/generated-snippets")
 extra["springCloudGcpVersion"] = "8.2.2"
 extra["springCloudVersion"] = "2025.1.4"
 
+configurations.all {
+	exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
+}
+
 dependencies {
+    // Use Log4j2 instead of Logback
+    implementation("org.springframework.boot:spring-boot-starter-log4j2")
+    // Required for Log4j2 to parse log4j2.yml files
+    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	// implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	// implementation("org.springframework.boot:spring-boot-starter-graphql")

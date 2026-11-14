@@ -1,7 +1,14 @@
 spring:
   application:
     name: mybackend
+  # Load local secrets from .env in the working directory (project root for bootRun/test).
+  # Real environment variables still take precedence; the file is optional.
+  config:
+    import: optional:file:.env[.properties]
   r2dbc:
     url: r2dbc:postgresql://localhost:5432/${POSTGRES_DB}
     username: ${POSTGRES_USERNAME}
     password: ${POSTGRES_PASSWORD}
+    pool:
+      initial-size: 5         # connections opened at startup
+      max-size: 10            # hard cap on open connections

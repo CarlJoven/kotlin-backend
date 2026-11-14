@@ -2,17 +2,10 @@ package com.main.mybackend
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.RestController
 
 @SpringBootApplication
-@RestController
-class MybackendApplication {
-    @GetMapping("/hello")
-    fun hello(@RequestParam name: String = "World") = "Hello $name!"
-}
+class MybackendApplication
 
 fun main(args: Array<String>) {
-	runApplication<MybackendApplication>(*args)
+    runApplication<MybackendApplication>(*args)
 }
