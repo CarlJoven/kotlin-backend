@@ -1,0 +1,33 @@
+# Console log formatting, imported from application.yaml.
+#
+# Logback itself only reads XML (logback-spring.xml); Spring Boot hands these
+# properties to its built-in Logback setup instead. Pattern reference:
+# https://logback.qos.ch/manual/layouts.html#conversionWord
+#
+#   %clr(...){color}  Spring Boot colouring: faint, red, green, yellow, blue, magenta, cyan.
+#                     Without a color, %clr(%5p) colours by level (ERROR red, WARN yellow, else green).
+#   %wEx              Stack traces, separated from the message by a blank line.
+#
+# Avoid ${...} in patterns (Spring resolves it as a property placeholder) and
+# keep them single-quoted (a plain YAML value cannot start with %).
+#
+# Example line:
+#   14:03:27.512  INFO [ctor-http-nio-2] com.main.mybackend.services.UserService  | Created user 42
+
+logging:
+  pattern:
+    console: '%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(|){faint} %m%n%wEx'
+
+spring:
+  output:
+    ansi:
+      enabled: detect           # colour only when attached to a real terminal (keeps prod/CI logs clean)
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  output:
+    ansi:
+      enabled: always           # gradle bootRun hides the terminal from the JVM, so detection would turn colours off

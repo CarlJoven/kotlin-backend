@@ -1,0 +1,10 @@
+# Local development. Active by default (see spring.profiles.default in application.yaml).
+logging:
+  level:
+    com.main.mybackend: DEBUG
+    org.springframework.r2dbc: DEBUG   # log executed SQL
+app:
+  seed:
+    enabled: false   # true = top auth.users up with fake data on startup (see SeedConfiguration)
+    users:
+      count: 50      # target row count; raise it to insert more on the next start

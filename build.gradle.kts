@@ -25,15 +25,15 @@ extra["snippetsDir"] = file("build/generated-snippets")
 extra["springCloudGcpVersion"] = "8.2.2"
 extra["springCloudVersion"] = "2025.1.4"
 
-configurations.all {
-	exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
-}
+// configurations.all {
+// 	exclude(group = "org.springframework.boot", module = "spring-boot-starter-logging")
+// }
 
 dependencies {
     // Use Log4j2 instead of Logback
-    implementation("org.springframework.boot:spring-boot-starter-log4j2")
+    // implementation("org.springframework.boot:spring-boot-starter-log4j2")
     // Required for Log4j2 to parse log4j2.yml files
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
+    // implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	// implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	// implementation("org.springframework.boot:spring-boot-starter-graphql")
@@ -47,6 +47,7 @@ dependencies {
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
 	implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("net.datafaker:datafaker:2.4.2")
 	implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
 	runtimeOnly("org.postgresql:r2dbc-postgresql")
 	developmentOnly("org.springframework.boot:spring-boot-devtools")

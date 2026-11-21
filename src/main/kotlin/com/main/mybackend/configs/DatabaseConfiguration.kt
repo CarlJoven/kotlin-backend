@@ -2,6 +2,7 @@ package com.main.mybackend.configs
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
 import org.springframework.core.io.ClassPathResource
 import org.springframework.r2dbc.connection.init.ConnectionFactoryInitializer
 import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator
@@ -11,7 +12,9 @@ import io.r2dbc.spi.ConnectionFactory
 @Configuration
 class DatabaseConfiguration {
 
+    // Auto-run schema.sql everywhere except prod; prod schema changes should be applied deliberately.
     @Bean
+    @Profile("!${Profiles.PROD}")
     fun initializer(connectionFactory: ConnectionFactory): ConnectionFactoryInitializer {
         val initializer = ConnectionFactoryInitializer()
         initializer.setConnectionFactory(connectionFactory)

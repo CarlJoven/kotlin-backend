@@ -1,0 +1,5 @@
+# Staging: production-like, with a bit more logging from our own code.
+logging:
+  level:
+    root: INFO
+    com.main.mybackend: DEBUG

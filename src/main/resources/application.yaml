@@ -1,12 +1,19 @@
 spring:
+  # Fallback when no profile is set (SPRING_PROFILES_ACTIVE / --spring.profiles.active).
+  # Profile-specific overrides live in application-{dev,staging,prod}.yaml.
+  profiles:
+    default: dev
   application:
     name: mybackend
   # Load local secrets from .env in the working directory (project root for bootRun/test).
   # Real environment variables still take precedence; the file is optional.
+  # logging.yaml holds the console log format.
   config:
-    import: optional:file:.env[.properties]
+    import:
+      - optional:file:.env[.properties]
+      - classpath:logging.yaml
   r2dbc:
-    url: r2dbc:postgresql://localhost:5432/${POSTGRES_DB}
+    url: r2dbc:postgresql://${POSTGRES_HOST}/${POSTGRES_DB}
     username: ${POSTGRES_USERNAME}
     password: ${POSTGRES_PASSWORD}
     pool:

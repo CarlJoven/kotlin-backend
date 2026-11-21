@@ -1,0 +1,10 @@
+# Production. Secrets come from real environment variables, never from this file.
+spring:
+  r2dbc:
+    pool:
+      initial-size: 10
+      max-size: 30
+logging:
+  level:
+    root: WARN
+    com.main.mybackend: INFO
