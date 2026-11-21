@@ -50,23 +50,31 @@ data class PartialUser(
 @Service
 class UserService(private val userRepository: UsersRepository) {
     suspend fun getUserByUsername(username: String): UserDto {
+        val lowercaseUsername = username.lowercase()
+
         val user =
-            userRepository.findByUsernameIgnoreCaseAndDeletedAtIsNull(username) ?: throw ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "User not found"
-            )
+            userRepository.findByUsername(lowercaseUsername)
+                ?: throw ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "User not found"
+                )
 
         return user.toDto()
     }
 
-    suspend fun getUsersByFirstName(firstName: String): Flow<UserDto> {
-        val users = userRepository.findByFirstNameContainingIgnoreCaseAndDeletedAtIsNull(firstName)
+    suspend fun getUsersByFirstName(firstName: String, limit: Int, page: Int): Flow<UserDto> {
+        val lowercaseFirstName = firstName.lowercase()
+        val offset = limit * page
+
+        val users = userRepository.findByFirstName(lowercaseFirstName, limit, offset)
 
         return users.map { it.toDto() }
     }
 
-    suspend fun getAllUsers(): Flow<UserDto> {
-        val users = userRepository.findAll()
+    suspend fun getAllUsers(limit: Int, page: Int): Flow<UserDto> {
+        val offset = limit * page
+
+        val users = userRepository.findAllUsers(limit, offset)
 
         return users.map { it.toDto() }
     }

@@ -35,16 +35,21 @@ class UserHandler(private val userService: UserService) {
 
     suspend fun getUsersByFirstName(request: ServerRequest): ServerResponse {
         val firstName = request.queryParamOrNull(name = "firstName")
+        val limit = request.queryParamOrNull(name = "limit")?.toInt() ?: 10
+        val page = request.queryParamOrNull(name = "page")?.toInt() ?: 0
         var users: Flow<UserDto> = emptyFlow()
 
         if (!firstName.isNullOrEmpty())
-            users = userService.getUsersByFirstName(firstName)
+            users = userService.getUsersByFirstName(firstName, limit, page)
 
         return ServerResponse.ok().bodyAndAwait(users)
     }
 
     suspend fun getAllUsers(request: ServerRequest): ServerResponse {
-        val users = userService.getAllUsers()
+        val limit = request.queryParamOrNull(name = "limit")?.toInt() ?: 10
+        val page = request.queryParamOrNull(name = "page")?.toInt() ?: 0
+
+        val users = userService.getAllUsers(limit, page)
 
         return ServerResponse.ok().bodyAndAwait(users)
     }
