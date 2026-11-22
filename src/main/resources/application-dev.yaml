@@ -8,3 +8,6 @@ app:
     enabled: false   # true = top auth.users up with fake data on startup (see SeedConfiguration)
     users:
       count: 50      # target row count; raise it to insert more on the next start
+  password-backfill:
+    enabled: false   # true = set a random temporary password hash on users whose password is NULL (see PasswordBackfillConfiguration)
+    batch-size: 100

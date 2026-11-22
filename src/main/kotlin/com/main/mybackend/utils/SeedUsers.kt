@@ -5,6 +5,8 @@ import com.main.mybackend.repositories.UsersRepository
 import kotlinx.coroutines.flow.count
 import net.datafaker.Faker
 import java.util.UUID
+import com.main.mybackend.utils.generateTemporaryPassword
+import com.main.mybackend.utils.hashPassword
 
 const val DEFAULT_SEED_USER_COUNT = 50
 
@@ -12,12 +14,13 @@ const val DEFAULT_SEED_USER_COUNT = 50
  * Builds [count] fake users. Username and email get a random suffix so they stay
  * unique against the UNIQUE constraints, even across repeated seed runs.
  */
-fun fakeUsers(count: Int, faker: Faker = Faker()): List<User> = List(count) {
+suspend fun fakeUsers(count: Int, faker: Faker = Faker()): List<User> = List(count) {
     val firstName = faker.name().firstName()
     val lastName = faker.name().lastName()
     val suffix = UUID.randomUUID().toString().take(8)
     // Stored lowercase because UsersRepository.findByUsername matches on LOWER(username).
     val username = "${firstName}.${lastName}.$suffix".lowercase().replace(Regex("[^a-z0-9._]"), "")
+    val password = hashPassword(generateTemporaryPassword())
 
     User(
         userId = UUID.randomUUID(),
@@ -26,6 +29,7 @@ fun fakeUsers(count: Int, faker: Faker = Faker()): List<User> = List(count) {
         firstName = firstName,
         middleName = if (faker.bool().bool()) faker.name().firstName() else null,
         lastName = lastName,
+        password = password
     )
 }
 

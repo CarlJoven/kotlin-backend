@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS todo.notes (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted_at TIMESTAMPTZ DEFAULT NULL,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    version INT DEFAULT 0,
     user_id UUID NOT NULL,
     CONSTRAINT fk_notes_of_users FOREIGN KEY (user_id) REFERENCES auth.users (user_id) ON DELETE CASCADE
 );

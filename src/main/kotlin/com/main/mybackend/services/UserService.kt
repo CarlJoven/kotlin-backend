@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.map
 import java.time.OffsetDateTime
 import java.util.UUID
 import org.springframework.dao.DuplicateKeyException
+import org.springframework.dao.OptimisticLockingFailureException
+import com.main.mybackend.utils.hashPassword
 
 data class UserDto(
     val userId: UUID,
@@ -23,7 +25,9 @@ data class UserDto(
     val lastName: String,
     val createdAt: OffsetDateTime? = null,
     val updatedAt: OffsetDateTime? = null,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    // Send this back in PartialUser.version when patching, so stale edits are rejected.
+    val version: Int
 )
 
 fun User.toDto(): UserDto = UserDto(
@@ -35,7 +39,8 @@ fun User.toDto(): UserDto = UserDto(
     lastName = this.lastName,
     createdAt = this.createdAt,
     updatedAt = this.updatedAt,
-    isDeleted = this.isDeleted
+    isDeleted = this.isDeleted,
+    version = this.version
 )
 
 data class PartialUser(
@@ -44,7 +49,9 @@ data class PartialUser(
     val firstName: String?,
     val middleName: String?,
     val lastName: String?,
-    val isDeleted: Boolean?
+    val isDeleted: Boolean?,
+    // The version the client last read. When set, the patch is rejected if the user changed since.
+    val version: Int
 )
 
 @Service
@@ -80,7 +87,10 @@ class UserService(private val userRepository: UsersRepository) {
     }
 
     suspend fun save(user: User): User {
-        val newUser = userRepository.save(user)
+        val hashedPassword = hashPassword(user.password)
+
+        // Always insert: a client-supplied id or version would make save() run an UPDATE instead.
+        val newUser = userRepository.save(user.copy(id = null, password = hashedPassword, version = 0))
 
         return newUser
     }
@@ -89,7 +99,18 @@ class UserService(private val userRepository: UsersRepository) {
         try {
             val user = userRepository.findByUserId(uuid) ?: throw IllegalArgumentException("User not found")
 
+            val expectedVersion = partialUser.version
+            // 0 would make save() treat the copy as new and try an INSERT.
+            if (expectedVersion < 1) throw IllegalArgumentException("Invalid version")
+            // Fail fast on a stale read; save() still guards the race between this check and the UPDATE.
+            if (expectedVersion != user.version) {
+                throw OptimisticLockingFailureException(
+                    "User $uuid is at version ${user.version}, request expected $expectedVersion"
+                )
+            }
+
             val copyOfTheUser = user.copy(
+                version = expectedVersion,
                 username = partialUser.username ?: user.username,
                 email = partialUser.email ?: user.email,
                 firstName = partialUser.firstName ?: user.firstName,
@@ -98,9 +119,8 @@ class UserService(private val userRepository: UsersRepository) {
                 isDeleted = partialUser.isDeleted ?: user.isDeleted
             )
 
-            userRepository.save(copyOfTheUser)
-
-            return copyOfTheUser
+            // Return the saved entity: it carries the version Spring just incremented.
+            return userRepository.save(copyOfTheUser)
         } catch (exception: Exception) {
             if (exception is CancellationException) {
                 currentCoroutineContext().ensureActive()

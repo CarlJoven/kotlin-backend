@@ -23,4 +23,5 @@ data class Setting(
     val isDeleted: Boolean = false,
     @Column("user_id")
     val userId: UUID,
+    val version: Int = 0
 )

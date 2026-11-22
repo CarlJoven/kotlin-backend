@@ -2,6 +2,7 @@ package com.main.mybackend.repositories
 
 import com.main.mybackend.models.User
 import kotlinx.coroutines.flow.Flow
+import org.springframework.data.r2dbc.repository.Modifying
 import org.springframework.data.r2dbc.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.data.repository.kotlin.CoroutineCrudRepository
@@ -43,6 +44,29 @@ interface UsersRepository : CoroutineCrudRepository<User, Long> {
     """
     )
     fun findAllUsers(@Param("limit") limit: Int, @Param("offset") offset: Int): Flow<User>
+
+    // Ids only: rows with a NULL password cannot be mapped to User (password is non-null).
+    @Query(
+        """
+        SELECT id
+        FROM auth.users
+        WHERE password IS NULL
+        ORDER BY id
+        LIMIT :limit;
+    """
+    )
+    fun findIdsWithoutPassword(@Param("limit") limit: Int): Flow<Long>
+
+    // `password IS NULL` guard so a password set in the meantime is never overwritten.
+    @Modifying
+    @Query(
+        """
+        UPDATE auth.users
+        SET password = :password
+        WHERE id = :id AND password IS NULL;
+    """
+    )
+    suspend fun setPasswordIfNull(@Param("id") id: Long, @Param("password") password: String): Long
 
     suspend fun deleteByUserId(uuid: String)
 }
