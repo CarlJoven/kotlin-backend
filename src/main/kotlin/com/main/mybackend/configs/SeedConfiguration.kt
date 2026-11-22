@@ -24,7 +24,7 @@ class SeedConfiguration {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    // Runs after the context is ready, so schema.sql has already been applied.
+    // Runs after the context is ready, so the db/master.sql schema has already been applied.
     @Bean
     fun userSeeder(
         usersRepository: UsersRepository,

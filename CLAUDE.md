@@ -27,7 +27,7 @@ On Windows PowerShell use `.\gradlew.bat`.
 
 [application.yaml](src/main/resources/application.yaml) reads `POSTGRES_HOST` (`host:port`), `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`.
 
-Profiles: `dev` (default via `spring.profiles.default`), `staging`, `prod`. Overrides live in `application-{profile}.yaml`; select one with `SPRING_PROFILES_ACTIVE` or `--spring.profiles.active=...` (`bootRun --args='--spring.profiles.active=staging'`). Profile names are `const val`s in `configs/Profiles.kt` for use in `@Profile`/`@ActiveProfiles`. The `schema.sql` initializer is `@Profile("!prod")`, so prod does not auto-apply the schema.
+Profiles: `dev` (default via `spring.profiles.default`), `staging`, `prod`. Overrides live in `application-{profile}.yaml`; select one with `SPRING_PROFILES_ACTIVE` or `--spring.profiles.active=...` (`bootRun --args='--spring.profiles.active=staging'`). Profile names are `const val`s in `configs/Profiles.kt` for use in `@Profile`/`@ActiveProfiles`. The schema lives in `src/main/resources/db/` (one file per function/table/trigger group); `db/master.sql` is the entry point and lists them with psql `\ir` includes, which `DatabaseConfiguration` resolves itself because R2DBC cannot run `\ir`. Add new SQL files to `master.sql` in dependency order. The initializer is `@Profile("!prod")`, so prod does not auto-apply the schema (apply it there with `psql -f src/main/resources/db/master.sql`).
 
 It imports an optional `.env` file from the working directory (`spring.config.import: optional:file:.env[.properties]`), so the usual setup is to copy [.env.example](.env.example) to `.env` (git-ignored) and fill in real values. Real environment variables override `.env`, so they can still be passed inline:
 
@@ -41,7 +41,7 @@ $env:POSTGRES_USERNAME="..."; $env:POSTGRES_PASSWORD="..."; $env:POSTGRES_DB="..
 POSTGRES_USERNAME=... POSTGRES_PASSWORD=... POSTGRES_DB=... ./gradlew bootRun
 ```
 
-The same applies to `test`/`build`: without the variables, the `@SpringBootTest` context fails with a `PlaceholderResolutionException`. Because `schema.sql` runs on startup (`DatabaseConfiguration` initializer), `contextLoads` needs a reachable Postgres with valid credentials; dummy values are no longer enough.
+The same applies to `test`/`build`: without the variables, the `@SpringBootTest` context fails with a `PlaceholderResolutionException`. Because `db/master.sql` runs on startup (`DatabaseConfiguration` initializer), `contextLoads` needs a reachable Postgres with valid credentials; dummy values are no longer enough.
 
 ## Commented-out leftovers
 

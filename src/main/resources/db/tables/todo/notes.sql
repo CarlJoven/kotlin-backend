@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS todo.notes (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    note_id UUID UNIQUE NOT NULL,
+    sort_order INT,
+    note_text TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ DEFAULT NULL,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    user_id UUID NOT NULL,
+    CONSTRAINT fk_notes_of_users FOREIGN KEY (user_id) REFERENCES auth.users (user_id) ON DELETE CASCADE
+);
