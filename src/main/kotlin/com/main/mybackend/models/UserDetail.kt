@@ -2,6 +2,7 @@ package com.main.mybackend.models
 
 import org.springframework.data.annotation.Id
 import org.springframework.data.annotation.ReadOnlyProperty
+import org.springframework.data.annotation.Version
 import org.springframework.data.relational.core.mapping.Table
 import org.springframework.data.relational.core.mapping.Column
 import java.time.OffsetDateTime
@@ -25,5 +26,7 @@ data class UserDetail(
     val isDeleted: Boolean = false,
     @Column("user_id")
     val userId: UUID,
+    // Optimistic locking: 0 marks a new entity; Spring writes 1 on insert and bumps it on every save.
+    @Version
     val version: Int = 0
 )
