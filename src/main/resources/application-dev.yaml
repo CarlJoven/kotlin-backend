@@ -4,6 +4,9 @@ logging:
     com.main.mybackend: DEBUG
     org.springframework.r2dbc: DEBUG   # log executed SQL
 app:
+  auth:
+    cookie-secure: false   # local development over plain http
+    # allowed-origins: [http://localhost:5173]   # only if the SPA dev server calls :8080 directly instead of proxying
   seed:
     enabled: false   # true = top auth.users up with fake data on startup (see SeedConfiguration)
     users:

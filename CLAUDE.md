@@ -25,7 +25,7 @@ On Windows PowerShell use `.\gradlew.bat`.
 
 ## Configuration
 
-[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_HOST` (`host:port`), `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`.
+[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_HOST` (`host:port`), `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`, and `JWT_SECRET` (base64 HMAC key, ≥ 32 bytes decoded: `openssl rand -base64 48`).
 
 Profiles: `dev` (default via `spring.profiles.default`), `staging`, `prod`. Overrides live in `application-{profile}.yaml`; select one with `SPRING_PROFILES_ACTIVE` or `--spring.profiles.active=...` (`bootRun --args='--spring.profiles.active=staging'`). Profile names are `const val`s in `configs/Profiles.kt` for use in `@Profile`/`@ActiveProfiles`. The schema lives in `src/main/resources/db/` (one file per function/table/trigger group); `db/master.sql` is the entry point and lists them with psql `\ir` includes, which `DatabaseConfiguration` resolves itself because R2DBC cannot run `\ir`. Add new SQL files to `master.sql` in dependency order. The initializer is `@Profile("!prod")`, so prod does not auto-apply the schema (apply it there with `psql -f src/main/resources/db/master.sql`).
 
@@ -42,6 +42,15 @@ POSTGRES_USERNAME=... POSTGRES_PASSWORD=... POSTGRES_DB=... ./gradlew bootRun
 ```
 
 The same applies to `test`/`build`: without the variables, the `@SpringBootTest` context fails with a `PlaceholderResolutionException`. Because `db/master.sql` runs on startup (`DatabaseConfiguration` initializer), `contextLoads` needs a reachable Postgres with valid credentials; dummy values are no longer enough.
+
+## Authentication
+
+Stateless JWT auth (`spring-boot-starter-oauth2-resource-server`), configured under `app.auth.*` ([AuthProperties](src/main/kotlin/com/main/mybackend/configs/AuthProperties.kt)):
+
+- `POST /api/v1/auth/login` returns a short-lived HS256 access token in the JSON body; the SPA keeps it in memory only (never Web Storage) and sends `Authorization: Bearer …`.
+- The refresh token is an opaque value in an `HttpOnly; SameSite=Strict` cookie scoped to `/api/v1/auth`. Only its SHA-256 hash is stored (`auth.refresh_tokens`). `POST /refresh` rotates it (single-use, same family); presenting a rotated token after `reuse-grace-period` revokes the whole family. `POST /logout` revokes the family and clears the cookie.
+- [SecurityConfiguration](src/main/kotlin/com/main/mybackend/configs/SecurityConfiguration.kt) is the filter chain: public routes are the three auth endpoints and `POST /api/v1/user` (signup); everything else (including actuator) needs a bearer token. New public routes must be added there.
+- CSRF is disabled on purpose (bearer tokens + SameSite=Strict cookie). `dev` sets `cookie-secure: false` for plain http.
 
 ## Commented-out leftovers
 

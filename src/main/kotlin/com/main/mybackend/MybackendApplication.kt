@@ -1,9 +1,11 @@
 package com.main.mybackend
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
+@ConfigurationPropertiesScan
 class MybackendApplication
 
 fun main(args: Array<String>) {

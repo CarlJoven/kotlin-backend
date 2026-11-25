@@ -19,3 +19,10 @@ spring:
     pool:
       initial-size: 5         # connections opened at startup
       max-size: 10            # hard cap on open connections
+# JWT access token + HttpOnly refresh cookie (see AuthProperties for all keys and defaults).
+app:
+  auth:
+    jwt-secret: ${JWT_SECRET}   # base64, >= 32 bytes decoded: openssl rand -base64 48
+    issuer: mybackend
+    access-token-ttl: 15m
+    refresh-token-ttl: 14d
