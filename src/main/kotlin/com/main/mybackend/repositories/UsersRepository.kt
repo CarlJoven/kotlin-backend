@@ -40,6 +40,7 @@ interface UsersRepository : CoroutineCrudRepository<User, Long> {
         """
         SELECT *
         FROM auth.users
+        ORDER BY id
         LIMIT :limit OFFSET :offset;
     """
     )

@@ -46,7 +46,14 @@ class SecurityConfiguration(private val authProperties: AuthProperties) {
 
             authorizeExchange {
                 authorize(pathMatchers(HttpMethod.OPTIONS, "/**"), permitAll)
-                authorize(pathMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"), permitAll)
+                authorize(
+                    pathMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/auth/login",
+                        "/api/v1/auth/refresh",
+                        "/api/v1/auth/logout"
+                    ), permitAll
+                )
                 // Signup.
                 authorize(pathMatchers(HttpMethod.POST, "/api/v1/user"), permitAll)
                 authorize(anyExchange, authenticated)

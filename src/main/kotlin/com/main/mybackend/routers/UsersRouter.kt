@@ -21,7 +21,13 @@ class UsersRouter(private val userHandler: UserHandler) {
                         contentType(MediaType.APPLICATION_JSON),
                         userHandler::getUserByUsername
                     )
+                    POST(
+                        pattern = "/updateUserPassword",
+                        contentType(MediaType.APPLICATION_JSON),
+                        userHandler::updateUserPassword
+                    )
                     POST("", accept(MediaType.APPLICATION_JSON), userHandler::createUser)
+
                 }
                 "/user/{uuid}".nest {
                     PATCH("", accept(MediaType.APPLICATION_JSON), userHandler::patchUser)

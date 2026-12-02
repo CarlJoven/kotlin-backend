@@ -85,6 +85,17 @@ class AuthService(
             ?.let { refreshTokensRepository.revokeFamily(it.familyId) }
     }
 
+    /**
+     * Revokes every refresh token of [user] (all devices) and starts a fresh login family, so only
+     * the caller stays signed in. Used after a password change; joins the caller's transaction.
+     */
+    @Transactional
+    suspend fun revokeAllAndReissue(user: User): AuthTokens {
+        refreshTokensRepository.revokeAllForUser(requireNotNull(user.id))
+
+        return issue(user, familyId = UUID.randomUUID()).second
+    }
+
     // A known but inactive token: expired, revoked by logout, or already rotated. Presenting a rotated
     // token again means two parties hold the same token (e.g. a stolen cookie), so the whole family is
     // revoked, unless it was rotated moments ago, which is usually two tabs refreshing at the same time.

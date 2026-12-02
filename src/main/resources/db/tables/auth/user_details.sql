@@ -8,6 +8,6 @@ CREATE TABLE IF NOT EXISTS auth.user_details (
     deleted_at TIMESTAMPTZ DEFAULT NULL,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     version INT NOT NULL DEFAULT 0,
-    user_id UUID UNIQUE NOT NULL,
-    CONSTRAINT fk_user_details_of_users FOREIGN KEY (user_id) REFERENCES auth.users (user_id) ON DELETE CASCADE
+    user_id BIGINT UNIQUE NOT NULL,
+    CONSTRAINT fk_user_details_of_users FOREIGN KEY (user_id) REFERENCES auth.users (id) ON DELETE CASCADE
 );

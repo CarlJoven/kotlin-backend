@@ -26,9 +26,20 @@ import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.web.server.ServerWebInputException
 import tools.jackson.databind.DatabindException
 import com.main.mybackend.utils.extractDbColumnNameFromDuplicateKeyErrorMessage
+import kotlinx.coroutines.ensureActive
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import org.springframework.web.reactive.function.server.awaitPrincipal
+import java.util.UUID
+import com.main.mybackend.services.TokenService
+
+// No user id here: the target user is always the caller, taken from the JWT subject.
+data class UserPasswordUpdateBody(val newPassword: String, val currentPassword: String)
 
 @Component
-class UserHandler(private val userService: UserService) {
+class UserHandler(
+    private val userService: UserService,
+    private val tokenService: TokenService
+) {
     suspend fun getUserByUsername(request: ServerRequest): ServerResponse {
         val username = request.queryParamOrNull(name = "username") ?: ""
 
@@ -131,6 +142,30 @@ class UserHandler(private val userService: UserService) {
             ?.propertyName
 
         return if (field != null) "Missing or invalid field: $field" else "Invalid request body"
+    }
+
+    suspend fun updateUserPassword(request: ServerRequest): ServerResponse {
+        val authentication = request.awaitPrincipal() as? JwtAuthenticationToken
+            ?: return ServerResponse.status(HttpStatus.UNAUTHORIZED).buildAndAwait()
+        val userId = runCatching { UUID.fromString(authentication.token.subject) }.getOrNull()
+            ?: return ServerResponse.status(HttpStatus.UNAUTHORIZED).buildAndAwait()
+
+        return try {
+            val body = request.awaitBody<UserPasswordUpdateBody>()
+
+            val tokens = userService.setUserPassword(userId, body.newPassword, body.currentPassword)
+
+            // Same shape as /auth/login: new access token in the body, new refresh token in the
+            // HttpOnly cookie (Path=/api/v1/auth still applies; it can be set from any path).
+            ServerResponse.ok()
+                .cookie(tokenService.refreshCookie(tokens.refreshToken))
+                .bodyValueAndAwait(tokens.toResponse())
+        } catch (exception: ServerWebInputException) {
+            ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to invalidBodyMessage(exception)))
+        } catch (exception: IllegalArgumentException) {
+            // Wrong current password or blank new password; other errors propagate as 5xx.
+            ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to exception.message))
+        }
     }
 
     suspend fun deleteUser(request: ServerRequest): ServerResponse {

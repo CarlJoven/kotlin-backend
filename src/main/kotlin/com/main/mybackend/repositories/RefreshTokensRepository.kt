@@ -47,4 +47,15 @@ interface RefreshTokensRepository : CoroutineCrudRepository<RefreshToken, Long> 
     """
     )
     suspend fun revokeFamily(@Param("familyId") familyId: UUID): Long
+
+    /** Revokes every active refresh token of a user (all families/devices), e.g. after a password change. */
+    @Modifying
+    @Query(
+        """
+        UPDATE auth.refresh_tokens
+        SET revoked_at = NOW()
+        WHERE user_id = :userId AND revoked_at IS NULL;
+    """
+    )
+    suspend fun revokeAllForUser(@Param("userId") userId: Long): Long
 }

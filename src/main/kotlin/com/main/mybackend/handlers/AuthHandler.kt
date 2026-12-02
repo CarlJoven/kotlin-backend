@@ -22,7 +22,7 @@ data class TokenResponse(
     val expiresIn: Long,
 )
 
-private fun AuthTokens.toResponse() = TokenResponse(accessToken = accessToken, expiresIn = expiresInSeconds)
+fun AuthTokens.toResponse() = TokenResponse(accessToken = accessToken, expiresIn = expiresInSeconds)
 
 /**
  * `/api/v1/auth` endpoints. Client contract (SPA keeps the access token in memory only):

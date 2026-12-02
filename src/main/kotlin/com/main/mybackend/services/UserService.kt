@@ -15,6 +15,8 @@ import java.util.UUID
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.dao.OptimisticLockingFailureException
 import com.main.mybackend.utils.hashPassword
+import com.main.mybackend.utils.verifyPassword
+import org.springframework.transaction.annotation.Transactional
 
 data class UserDto(
     val userId: UUID,
@@ -55,7 +57,10 @@ data class PartialUser(
 )
 
 @Service
-class UserService(private val userRepository: UsersRepository) {
+class UserService(
+    private val userRepository: UsersRepository,
+    private val authService: AuthService
+) {
     suspend fun getUserByUsername(username: String): UserDto {
         val lowercaseUsername = username.lowercase()
 
@@ -132,5 +137,33 @@ class UserService(private val userRepository: UsersRepository) {
 
     suspend fun deleteUser(uuid: String): Unit {
         userRepository.deleteByUserId(uuid)
+    }
+
+    /**
+     * Changes the password of the user identified by [userId], which must come from the
+     * caller's authenticated JWT subject (never from the request body), so users can only
+     * change their own password.
+     *
+     * All of the user's refresh tokens are revoked in the same transaction, so every other
+     * session is logged out (access tokens already issued still work until they expire), and a
+     * new token pair is returned so the caller stays signed in.
+     */
+    @Transactional
+    suspend fun setUserPassword(userId: UUID, newPassword: String, currentPassword: String): AuthTokens {
+        val currUser = userRepository.findByUserId(userId.toString())
+            ?: throw ResponseStatusException(HttpStatus.UNAUTHORIZED)
+
+        if (!verifyPassword(currentPassword, currUser.password)) {
+            throw IllegalArgumentException("Current password is incorrect")
+        }
+
+        val hashedNewPassword = hashPassword(newPassword)
+        val copyOfUser = currUser.copy(
+            password = hashedNewPassword
+        )
+
+        val savedUser = userRepository.save(copyOfUser)
+
+        return authService.revokeAllAndReissue(savedUser)
     }
 }   
