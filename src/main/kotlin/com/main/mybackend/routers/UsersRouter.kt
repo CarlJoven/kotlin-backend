@@ -26,6 +26,16 @@ class UsersRouter(private val userHandler: UserHandler) {
                         contentType(MediaType.APPLICATION_JSON),
                         userHandler::updateUserPassword
                     )
+                    POST(
+                        pattern = "/requestPasswordReset",
+                        contentType(MediaType.APPLICATION_JSON),
+                        userHandler::requestPasswordReset
+                    )
+                    POST(
+                        pattern = "/resetPassword",
+                        contentType(MediaType.APPLICATION_JSON),
+                        userHandler::resetPassword
+                    )
                     POST("", accept(MediaType.APPLICATION_JSON), userHandler::createUser)
 
                 }

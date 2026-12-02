@@ -25,6 +25,15 @@ interface UsersRepository : CoroutineCrudRepository<User, Long> {
         """
         SELECT *
         FROM auth.users
+        WHERE LOWER(email) = LOWER(:email) AND deleted_at IS NULL;
+    """
+    )
+    suspend fun findActiveByEmail(@Param("email") email: String): User?
+
+    @Query(
+        """
+        SELECT *
+        FROM auth.users
         WHERE LOWER(first_name) LIKE CONCAT('%', :firstName, '%') AND deleted_at IS NULL
         ORDER BY first_name
         LIMIT :limit OFFSET :offset;

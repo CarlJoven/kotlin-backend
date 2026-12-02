@@ -1,4 +1,9 @@
 # Production. Secrets come from real environment variables, never from this file.
+# Behind a load balancer / reverse proxy, uncomment so rate limiting sees the real client IP
+# (X-Forwarded-For) instead of the proxy's. Only do this when the proxy is the sole way in,
+# since clients could otherwise spoof the header.
+# server:
+#   forward-headers-strategy: framework
 spring:
   r2dbc:
     pool:

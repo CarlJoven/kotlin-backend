@@ -26,3 +26,40 @@ app:
     issuer: mybackend
     access-token-ttl: 15m
     refresh-token-ttl: 14d
+    # SPA page that handles reset links (?token=...); set PASSWORD_RESET_URL outside local dev.
+    password-reset-url: ${PASSWORD_RESET_URL:http://localhost:5173/reset-password}
+    password-reset-token-ttl: 30m
+  # Per-client-IP limits for every endpoint (see RateLimitProperties). First matching rule wins;
+  # anything unmatched uses default-limit. A bucket holds `capacity` requests, refilled over `period`.
+  rate-limit:
+    enabled: true
+    default-limit:
+      name: default
+      capacity: 120
+      period: 1m
+    rules:
+      - name: login                     # password guessing
+        methods: [POST]
+        paths: [/api/v1/auth/login]
+        capacity: 10
+        period: 1m
+      - name: refresh                   # several tabs may refresh around the same time
+        methods: [POST]
+        paths: [/api/v1/auth/refresh, /api/v1/auth/logout]
+        capacity: 30
+        period: 1m
+      - name: signup
+        methods: [POST]
+        paths: [/api/v1/user]
+        capacity: 5
+        period: 10m
+      - name: password-reset-request    # each request may send an email
+        methods: [POST]
+        paths: [/api/v1/user/requestPasswordReset]
+        capacity: 5
+        period: 15m
+      - name: password-change           # reset-token and current-password guessing
+        methods: [POST]
+        paths: [/api/v1/user/resetPassword, /api/v1/user/updateUserPassword]
+        capacity: 10
+        period: 15m

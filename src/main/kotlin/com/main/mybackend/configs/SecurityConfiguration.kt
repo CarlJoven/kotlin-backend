@@ -56,6 +56,14 @@ class SecurityConfiguration(private val authProperties: AuthProperties) {
                 )
                 // Signup.
                 authorize(pathMatchers(HttpMethod.POST, "/api/v1/user"), permitAll)
+                // Forgot-password flow (the user cannot log in yet).
+                authorize(
+                    pathMatchers(
+                        HttpMethod.POST,
+                        "/api/v1/user/requestPasswordReset",
+                        "/api/v1/user/resetPassword"
+                    ), permitAll
+                )
                 authorize(anyExchange, authenticated)
             }
 

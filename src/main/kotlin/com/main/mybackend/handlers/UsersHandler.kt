@@ -31,14 +31,20 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.reactive.function.server.awaitPrincipal
 import java.util.UUID
 import com.main.mybackend.services.TokenService
+import com.main.mybackend.services.PasswordResetService
 
 // No user id here: the target user is always the caller, taken from the JWT subject.
 data class UserPasswordUpdateBody(val newPassword: String, val currentPassword: String)
 
+data class PasswordResetRequestBody(val email: String)
+
+data class PasswordResetBody(val token: String, val newPassword: String)
+
 @Component
 class UserHandler(
     private val userService: UserService,
-    private val tokenService: TokenService
+    private val tokenService: TokenService,
+    private val passwordResetService: PasswordResetService
 ) {
     suspend fun getUserByUsername(request: ServerRequest): ServerResponse {
         val username = request.queryParamOrNull(name = "username") ?: ""
@@ -164,6 +170,43 @@ class UserHandler(
             ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to invalidBodyMessage(exception)))
         } catch (exception: IllegalArgumentException) {
             // Wrong current password or blank new password; other errors propagate as 5xx.
+            ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to exception.message))
+        }
+    }
+
+    /**
+     * Public. Always answers 202 with the same message, whether or not the email is registered,
+     * so the endpoint cannot be used to discover accounts.
+     */
+    suspend fun requestPasswordReset(request: ServerRequest): ServerResponse {
+        val body = try {
+            request.awaitBody<PasswordResetRequestBody>()
+        } catch (exception: ServerWebInputException) {
+            return ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to invalidBodyMessage(exception)))
+        }
+        if (body.email.isBlank()) {
+            return ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to "Missing or invalid field: email"))
+        }
+
+        passwordResetService.requestReset(body.email)
+
+        return ServerResponse.accepted().bodyValueAndAwait(
+            mapOf("message" to "If that email is registered, a password reset link has been sent")
+        )
+    }
+
+    /** Public. Sets a new password from an emailed reset token and logs out every session. */
+    suspend fun resetPassword(request: ServerRequest): ServerResponse {
+        return try {
+            val body = request.awaitBody<PasswordResetBody>()
+
+            passwordResetService.resetPassword(body.token, body.newPassword)
+
+            ServerResponse.ok().bodyValueAndAwait(mapOf("message" to "Password has been reset, please log in"))
+        } catch (exception: ServerWebInputException) {
+            ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to invalidBodyMessage(exception)))
+        } catch (exception: IllegalArgumentException) {
+            // Invalid/expired token or blank password; other errors propagate as 5xx.
             ServerResponse.badRequest().bodyValueAndAwait(mapOf("message" to exception.message))
         }
     }

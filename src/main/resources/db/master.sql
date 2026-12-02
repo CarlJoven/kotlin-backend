@@ -17,6 +17,7 @@
 -- Tables
 \ir tables/auth/users.sql
 \ir tables/auth/refresh_tokens.sql
+\ir tables/auth/password_reset_tokens.sql
 \ir tables/auth/user_details.sql
 \ir tables/auth/settings.sql
 \ir tables/todo/notes.sql
