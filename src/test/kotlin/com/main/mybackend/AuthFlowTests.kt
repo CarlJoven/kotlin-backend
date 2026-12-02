@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -17,7 +18,13 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Shared helpers for the end-to-end auth tests. Needs a reachable Postgres, like contextLoads. */
+/**
+ * Shared helpers for the end-to-end auth tests. Needs a reachable Postgres, like contextLoads.
+ *
+ * Rate limiting is off here: every test request comes from the same (absent) remote address, so a
+ * few signups would trip the real limits. RateLimitFilterTests / RateLimitIntegrationTests cover it.
+ */
+@TestPropertySource(properties = ["app.rate-limit.enabled=false"])
 abstract class AuthTestSupport {
 
     @Autowired
@@ -70,6 +77,8 @@ abstract class AuthTestSupport {
         assertNotNull(cookie)
         return Session(accessToken, cookie.value)
     }
+
+    protected fun bearer(accessToken: String) = "Bearer $accessToken"
 
     protected fun getUsers(accessToken: String?): WebTestClient.ResponseSpec =
         client.get().uri("/api/v1/users")

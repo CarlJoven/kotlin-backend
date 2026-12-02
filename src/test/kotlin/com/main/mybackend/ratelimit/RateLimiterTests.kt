@@ -42,6 +42,25 @@ class RateLimiterTests {
     }
 
     @Test
+    fun `never refills above capacity`() {
+        now += Duration.ofHours(1).toNanos()
+
+        repeat(3) { assertTrue(limiter.tryConsume(rule, "1.2.3.4").allowed) }
+        assertFalse(limiter.tryConsume(rule, "1.2.3.4").allowed)
+    }
+
+    @Test
+    fun `idle buckets are evicted to make room for new clients`() {
+        val small = RateLimiter(maxTrackedClients = 1) { now }
+        small.tryConsume(rule, "1.2.3.4")
+
+        // After a full period the first bucket is evicted, so the new client is tracked and limited.
+        now += rule.period.toNanos()
+        repeat(3) { assertTrue(small.tryConsume(rule, "5.6.7.8").allowed) }
+        assertFalse(small.tryConsume(rule, "5.6.7.8").allowed)
+    }
+
+    @Test
     fun `fails open when too many clients are tracked`() {
         val small = RateLimiter(maxTrackedClients = 1) { now }
         small.tryConsume(rule, "1.2.3.4")
