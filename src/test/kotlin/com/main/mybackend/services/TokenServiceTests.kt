@@ -4,7 +4,10 @@ import com.main.mybackend.configs.AuthProperties
 import com.main.mybackend.configs.JwtConfiguration
 import com.main.mybackend.models.User
 import org.junit.jupiter.api.Test
+import org.springframework.security.oauth2.jwt.BadJwtException
 import org.springframework.security.oauth2.jwt.JwtValidationException
+import java.security.KeyPair
+import java.security.KeyPairGenerator
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
@@ -16,10 +19,8 @@ import kotlin.test.assertTrue
 
 class TokenServiceTests {
 
-    private val properties = AuthProperties(
-        jwtSecret = Base64.getEncoder().encodeToString(ByteArray(48) { it.toByte() }),
-        issuer = "test-issuer",
-    )
+    private val keyPair = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair()
+    private val properties = keyProperties(keyPair).copy(issuer = "test-issuer")
     private val jwtConfiguration = JwtConfiguration(properties)
     private val decoder = jwtConfiguration.jwtDecoder()
     private val tokenService = TokenService(jwtConfiguration.jwtEncoder(), properties)
@@ -56,7 +57,7 @@ class TokenServiceTests {
 
     @Test
     fun `token signed with another key is rejected`() {
-        val otherProperties = properties.copy(jwtSecret = Base64.getEncoder().encodeToString(ByteArray(48) { 7 }))
+        val otherProperties = keyProperties(KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair()).copy(issuer = "test-issuer")
         val otherConfiguration = JwtConfiguration(otherProperties)
         val foreignToken = TokenService(otherConfiguration.jwtEncoder(), otherProperties).issueAccessToken(user)
 
@@ -88,9 +89,63 @@ class TokenServiceTests {
     }
 
     @Test
-    fun `short secret is refused`() {
-        val weak = JwtConfiguration(properties.copy(jwtSecret = Base64.getEncoder().encodeToString(ByteArray(16))))
+    fun `token header names the ML-DSA algorithm`() {
+        val header = tokenService.issueAccessToken(user).substringBefore('.')
+        val json = String(Base64.getUrlDecoder().decode(header))
 
-        assertFailsWith<IllegalStateException> { weak.jwtDecoder() }
+        assertTrue(""""alg":"ML-DSA-65"""" in json, json)
     }
+
+    @Test
+    fun `tampered payload is rejected`() {
+        val (header, payload, signature) = tokenService.issueAccessToken(user).split('.')
+        val claims = String(Base64.getUrlDecoder().decode(payload)).replace("jdoe", "root")
+        val forged = "$header.${Base64.getUrlEncoder().withoutPadding().encodeToString(claims.toByteArray())}.$signature"
+
+        assertFailsWith<BadJwtException> { decoder.decode(forged).block() }
+    }
+
+    @Test
+    fun `algorithm downgrade to none or HS256 is rejected`() {
+        val (_, payload, signature) = tokenService.issueAccessToken(user).split('.')
+        for (alg in listOf("none", "HS256")) {
+            val header = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("""{"alg":"$alg","typ":"JWT"}""".toByteArray())
+
+            assertFailsWith<BadJwtException>(alg) { decoder.decode("$header.$payload.$signature").block() }
+        }
+    }
+
+    @Test
+    fun `mismatched key pair is refused at startup`() {
+        val other = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair()
+        val mismatched = JwtConfiguration(properties.copy(jwtPublicKey = keyProperties(other).jwtPublicKey))
+
+        assertFailsWith<IllegalStateException> { mismatched.jwtDecoder() }
+    }
+
+    @Test
+    fun `non ML-DSA keys are refused`() {
+        val ec = KeyPairGenerator.getInstance("EC").generateKeyPair()
+
+        assertFailsWith<IllegalStateException> { JwtConfiguration(keyProperties(ec)).jwtDecoder() }
+        assertFailsWith<IllegalStateException> {
+            JwtConfiguration(properties.copy(jwtPrivateKey = "not base64!")).jwtDecoder()
+        }
+    }
+
+    @Test
+    fun `PEM-formatted keys are accepted`() {
+        val pem = "-----BEGIN PUBLIC KEY-----\n" +
+            Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(keyPair.public.encoded) +
+            "\n-----END PUBLIC KEY-----\n"
+        val pemDecoder = JwtConfiguration(properties.copy(jwtPublicKey = pem)).jwtDecoder()
+
+        assertEquals(user.userId.toString(), pemDecoder.decode(tokenService.issueAccessToken(user)).block()!!.subject)
+    }
+
+    private fun keyProperties(keyPair: KeyPair) = AuthProperties(
+        jwtPrivateKey = Base64.getEncoder().encodeToString(keyPair.private.encoded),
+        jwtPublicKey = Base64.getEncoder().encodeToString(keyPair.public.encoded),
+    )
 }

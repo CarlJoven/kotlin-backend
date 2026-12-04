@@ -3,8 +3,6 @@ package com.main.mybackend.services
 import com.main.mybackend.configs.AuthProperties
 import com.main.mybackend.models.User
 import org.springframework.http.ResponseCookie
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm
-import org.springframework.security.oauth2.jwt.JwsHeader
 import org.springframework.security.oauth2.jwt.JwtClaimsSet
 import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters
@@ -24,7 +22,7 @@ class TokenService(
 ) {
     private val secureRandom = SecureRandom()
 
-    /** Short-lived HS256 JWT. `sub` is the public user UUID, never the internal numeric id. */
+    /** Short-lived ML-DSA-signed JWT (the encoder sets the header). `sub` is the public user UUID, never the internal numeric id. */
     fun issueAccessToken(user: User, now: Instant = Instant.now()): String {
         val claims = JwtClaimsSet.builder()
             .issuer(authProperties.issuer)
@@ -33,9 +31,7 @@ class TokenService(
             .expiresAt(now.plus(authProperties.accessTokenTtl))
             .claim("username", user.username)
             .build()
-        val header = JwsHeader.with(MacAlgorithm.HS256).build()
-
-        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).tokenValue
+        return jwtEncoder.encode(JwtEncoderParameters.from(claims)).tokenValue
     }
 
     /** 256 bits from [SecureRandom], base64url without padding (43 characters). */

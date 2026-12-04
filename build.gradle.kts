@@ -39,7 +39,7 @@ dependencies {
 	// implementation("org.springframework.boot:spring-boot-starter-graphql")
 	// implementation("org.springframework.boot:spring-boot-starter-grpc-server")
 	implementation("org.springframework.boot:spring-boot-starter-security")
-	// Bearer-token (JWT) validation and Nimbus encoder/decoder for the access tokens.
+	// Bearer-token (JWT) resource server. Access tokens are ML-DSA-signed by our own encoder/decoder (jwt package).
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
 	implementation("org.springframework.boot:spring-boot-starter-webflux")
 	// implementation("org.springframework.boot:spring-boot-starter-websocket")

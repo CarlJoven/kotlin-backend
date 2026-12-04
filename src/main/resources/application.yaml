@@ -22,7 +22,9 @@ spring:
 # JWT access token + HttpOnly refresh cookie (see AuthProperties for all keys and defaults).
 app:
   auth:
-    jwt-secret: ${JWT_SECRET}   # base64, >= 32 bytes decoded: openssl rand -base64 48
+    # ML-DSA (post-quantum) key pair for access tokens; generate with: java scripts/GenerateJwtKeys.java
+    jwt-private-key: ${JWT_PRIVATE_KEY}
+    jwt-public-key: ${JWT_PUBLIC_KEY}
     issuer: mybackend
     access-token-ttl: 15m
     refresh-token-ttl: 14d

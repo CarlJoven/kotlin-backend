@@ -25,7 +25,7 @@ On Windows PowerShell use `.\gradlew.bat`.
 
 ## Configuration
 
-[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_HOST` (`host:port`), `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`, and `JWT_SECRET` (base64 HMAC key, ≥ 32 bytes decoded: `openssl rand -base64 48`).
+[application.yaml](src/main/resources/application.yaml) reads `POSTGRES_HOST` (`host:port`), `POSTGRES_DB`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD`, and `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (ML-DSA key pair as one-line base64 DER or PEM; `java scripts/GenerateJwtKeys.java` prints both `.env` lines).
 
 Profiles: `dev` (default via `spring.profiles.default`), `staging`, `prod`. Overrides live in `application-{profile}.yaml`; select one with `SPRING_PROFILES_ACTIVE` or `--spring.profiles.active=...` (`bootRun --args='--spring.profiles.active=staging'`). Profile names are `const val`s in `configs/Profiles.kt` for use in `@Profile`/`@ActiveProfiles`. The schema lives in `src/main/resources/db/` (one file per function/table/trigger group); `db/master.sql` is the entry point and lists them with psql `\ir` includes, which `DatabaseConfiguration` resolves itself because R2DBC cannot run `\ir`. Add new SQL files to `master.sql` in dependency order. The initializer is `@Profile("!prod")`, so prod does not auto-apply the schema (apply it there with `psql -f src/main/resources/db/master.sql`).
 
@@ -47,7 +47,8 @@ The same applies to `test`/`build`: without the variables, the `@SpringBootTest`
 
 Stateless JWT auth (`spring-boot-starter-oauth2-resource-server`), configured under `app.auth.*` ([AuthProperties](src/main/kotlin/com/main/mybackend/configs/AuthProperties.kt)):
 
-- `POST /api/v1/auth/login` returns a short-lived HS256 access token in the JSON body; the SPA keeps it in memory only (never Web Storage) and sends `Authorization: Bearer …`.
+- `POST /api/v1/auth/login` returns a short-lived access token in the JSON body; the SPA keeps it in memory only (never Web Storage) and sends `Authorization: Bearer …`.
+- Access tokens are signed with ML-DSA (post-quantum, FIPS 204; `alg` is the key's parameter set, `ML-DSA-65` by default). Nimbus has no ML-DSA support, so `jwt/MlDsaJwtEncoder` and `jwt/MlDsaReactiveJwtDecoder` build and verify the compact JWS with the JDK provider (JEP 497); the decoder accepts only the configured key's `alg`. Tokens are ~4.5 KB (3309-byte signature), under the 8 KB default request-header limit.
 - The refresh token is an opaque value in an `HttpOnly; SameSite=Strict` cookie scoped to `/api/v1/auth`. Only its SHA-256 hash is stored (`auth.refresh_tokens`). `POST /refresh` rotates it (single-use, same family); presenting a rotated token after `reuse-grace-period` revokes the whole family. `POST /logout` revokes the family and clears the cookie.
 - [SecurityConfiguration](src/main/kotlin/com/main/mybackend/configs/SecurityConfiguration.kt) is the filter chain: public routes are the three auth endpoints, `POST /api/v1/user` (signup) and the forgot-password pair `POST /api/v1/user/requestPasswordReset` / `resetPassword`; everything else (including actuator) needs a bearer token. New public routes must be added there.
 - Password reset: `requestPasswordReset` always returns 202 (no account enumeration) and stores only a SHA-256 hash of a single-use token (`auth.password_reset_tokens`, TTL `password-reset-token-ttl`). The link is built from `PASSWORD_RESET_URL` and handed to a `PasswordResetNotifier`; non-prod logs it, prod has no delivery until a real sender (e.g. email) replaces `UnconfiguredPasswordResetNotifier`. A successful reset revokes all refresh tokens.

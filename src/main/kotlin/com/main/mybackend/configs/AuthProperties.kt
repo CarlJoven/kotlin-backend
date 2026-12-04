@@ -6,7 +6,9 @@ import java.time.Duration
 /**
  * `app.auth.*` settings for the JWT access token / cookie refresh token flow.
  *
- * - [jwtSecret]: base64-encoded HMAC key, at least 32 bytes once decoded (`openssl rand -base64 48`).
+ * - [jwtPrivateKey] / [jwtPublicKey]: ML-DSA (post-quantum, FIPS 204) key pair that signs and verifies
+ *   access tokens, as PEM or one-line base64 DER (PKCS#8 / X.509). Generate with
+ *   `java scripts/GenerateJwtKeys.java`.
  * - [cookieSecure]: keep `true` outside local http development; browsers drop Secure cookies on plain http.
  * - [allowedOrigins]: CORS origins allowed to call the API with credentials. Leave empty when the SPA
  *   is served from the same origin or through a dev proxy.
@@ -20,7 +22,8 @@ import java.time.Duration
  */
 @ConfigurationProperties("app.auth")
 data class AuthProperties(
-    val jwtSecret: String,
+    val jwtPrivateKey: String,
+    val jwtPublicKey: String,
     val issuer: String = "mybackend",
     val accessTokenTtl: Duration = Duration.ofMinutes(15),
     val refreshTokenTtl: Duration = Duration.ofDays(14),
