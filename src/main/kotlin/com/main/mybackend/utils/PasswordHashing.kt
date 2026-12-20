@@ -2,25 +2,42 @@ package com.main.mybackend.utils
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.springframework.security.crypto.factory.PasswordEncoderFactories
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import java.security.SecureRandom
 import java.util.Base64
 
 private val secureRandom = SecureRandom()
 
+const val ARGON2_ENCODING_ID = "argon2"
+
 /**
- * Delegating encoder: new hashes use bcrypt and are stored with an `{bcrypt}` prefix,
- * so the algorithm can be changed later while old hashes still verify.
+ * Argon2id (Spring's [Argon2PasswordEncoder] always uses the `id` variant) with the
+ * OWASP-recommended minimum: 19 MiB memory, 2 iterations, parallelism 1,
+ * a 16-byte salt and a 32-byte hash.
  */
-val passwordEncoder: PasswordEncoder = PasswordEncoderFactories.createDelegatingPasswordEncoder()
+private val argon2idEncoder = Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2)
+
+/**
+ * Delegating encoder: new hashes use Argon2id and are stored with an `{argon2}` prefix.
+ * Older `{bcrypt}` hashes still verify.
+ */
+val passwordEncoder: PasswordEncoder = DelegatingPasswordEncoder(
+    ARGON2_ENCODING_ID,
+    mapOf(
+        ARGON2_ENCODING_ID to argon2idEncoder,
+        "bcrypt" to BCryptPasswordEncoder(),
+    ),
+)
 
 /**
  * Hashes [plainPassword] for storage. Passwords are hashed (one-way), not encrypted:
  * the original value cannot be recovered, only checked with [verifyPassword].
  *
- * Bcrypt is deliberately slow, so this runs on [Dispatchers.Default] instead of
- * blocking a WebFlux event-loop thread.
+ * Argon2id is deliberately slow and memory-hard, so this runs on [Dispatchers.Default]
+ * instead of blocking a WebFlux event-loop thread.
  */
 suspend fun hashPassword(plainPassword: String): String {
     require(plainPassword.isNotBlank()) { "Password must not be blank" }

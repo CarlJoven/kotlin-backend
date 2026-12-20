@@ -39,6 +39,8 @@ dependencies {
 	// implementation("org.springframework.boot:spring-boot-starter-graphql")
 	// implementation("org.springframework.boot:spring-boot-starter-grpc-server")
 	implementation("org.springframework.boot:spring-boot-starter-security")
+	// Argon2id password hashing (Argon2PasswordEncoder). Version comes from the Spring Cloud BOM (bc-jdk18on-bom).
+	implementation("org.bouncycastle:bcprov-jdk18on")
 	// Bearer-token (JWT) resource server. Access tokens are ML-DSA-signed by our own encoder/decoder (jwt package).
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
 	implementation("org.springframework.boot:spring-boot-starter-webflux")

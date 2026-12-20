@@ -14,7 +14,7 @@ const val DEFAULT_PASSWORD_BACKFILL_BATCH_SIZE = 100
  * so those users need a password reset before they can log in.
  *
  * Works in batches of [batchSize]; the hashes in a batch are computed in parallel
- * because bcrypt is slow (~100ms each).
+ * because Argon2id is slow (tens of ms each).
  */
 suspend fun backfillMissingPasswords(
     usersRepository: UsersRepository,

@@ -37,7 +37,7 @@ class AuthService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     // Verified against when the username does not exist, so unknown users take as long as wrong passwords.
-    // Computed once at startup (bcrypt is slow), not on the event loop.
+    // Computed once at startup (Argon2id is slow), not on the event loop.
     private val dummyPasswordHash: String = requireNotNull(passwordEncoder.encode(generateTemporaryPassword()))
 
     @Transactional

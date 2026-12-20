@@ -38,7 +38,7 @@ class BackfillPasswordsTests {
         assertEquals(3, backfillMissingPasswords(repository, batchSize = 2))
 
         repository.passwords.values.forEach { hash ->
-            assertTrue(hash!!.startsWith("{bcrypt}"), "not a bcrypt hash: $hash")
+            assertTrue(hash!!.startsWith("{argon2}"), "not an Argon2id hash: $hash")
         }
         assertEquals(3, repository.passwords.values.toSet().size, "every user should get a different hash")
     }
